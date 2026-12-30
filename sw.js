@@ -1,7 +1,7 @@
 /* Service Worker: la app funciona sin conexión.
    Estrategia: sirve la copia guardada al instante y la actualiza en segundo
    plano, así una versión nueva entra en la siguiente apertura. */
-const CACHE = 'reparto-tabaco-v1';
+const CACHE = 'reparto-tabaco-v2';
 const ASSETS = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg'];
 
 self.addEventListener('install', event => {

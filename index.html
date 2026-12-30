@@ -68,6 +68,17 @@
   }
   .ghost-btn[aria-pressed="true"]{background:var(--ink); color:#fff; border-color:var(--ink)}
 
+  /* ---------- Instalar ---------- */
+  .install-row{display:flex; justify-content:flex-end; margin:-4px 0 12px}
+  .install-btn{
+    background:var(--ink); color:#fff; border:none; border-radius:999px;
+    padding:10px 18px; font-size:14px; font-weight:800;
+    box-shadow:0 2px 8px rgba(15,23,42,.25);
+  }
+  .install-btn:active{transform:scale(.97)}
+  dialog ol{margin:0 0 18px; padding-left:20px; font-size:14px; color:var(--ink-2); line-height:1.65}
+  dialog ol strong{color:var(--ink)}
+
   /* ---------- Añadir ---------- */
   .add-hero{
     background:var(--card); border-radius:var(--radius); padding:16px;
@@ -206,12 +217,15 @@
     <button id="editToggle" class="ghost-btn" aria-pressed="false" hidden>Editar</button>
   </div>
 
+  <div class="install-row" id="installRow">
+    <button id="installBtn" class="install-btn">📲 Instalar en pantalla de inicio</button>
+  </div>
+
   <div id="addArea"></div>
   <section id="list" aria-label="Residentes"></section>
 
   <footer>
     <div class="footer-btns">
-      <button id="installBtn" hidden>📲 Instalar app</button>
       <button id="exportBtn">Exportar copia</button>
       <button id="importBtn">Importar copia</button>
       <button id="resetBtn">Reiniciar día</button>
@@ -222,6 +236,15 @@
 </main>
 
 <div id="toast" role="status"><span id="toastMsg"></span><button id="toastAction" hidden>Deshacer</button></div>
+
+<dialog id="installDialog">
+  <h3>Instalar en pantalla de inicio</h3>
+  <p id="installIntro"></p>
+  <ol id="installSteps"></ol>
+  <div class="dialog-btns">
+    <button class="btn-primary" id="installClose">Entendido</button>
+  </div>
+</dialog>
 
 <dialog id="confirmDialog">
   <h3 id="confirmTitle"></h3>
@@ -626,20 +649,74 @@ function confirmDialog(title, body, okLabel) {
   });
 }
 
-/* ===== Pie: instalar, copia de seguridad, reinicio manual ===== */
+/* ===== Instalar en pantalla de inicio =====
+   El botón está siempre visible salvo que la app ya se abra instalada.
+   Si el navegador ofrece instalación directa se usa; si no, se explican
+   los pasos según el dispositivo (iPhone no permite instalación directa). */
 let deferredInstall = null;
+const isInstalled = () =>
+  window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+
+function refreshInstallButton() {
+  $('installRow').style.display = isInstalled() ? 'none' : '';
+}
+refreshInstallButton();
+
 window.addEventListener('beforeinstallprompt', e => {
   e.preventDefault();
   deferredInstall = e;
-  $('installBtn').hidden = false;
 });
-$('installBtn').addEventListener('click', async () => {
-  if (!deferredInstall) return;
-  deferredInstall.prompt();
-  await deferredInstall.userChoice;
+window.addEventListener('appinstalled', () => {
   deferredInstall = null;
-  $('installBtn').hidden = true;
+  refreshInstallButton();
+  showToast('App instalada en tu pantalla de inicio');
 });
+
+$('installBtn').addEventListener('click', async () => {
+  if (deferredInstall) {
+    deferredInstall.prompt();
+    const choice = await deferredInstall.userChoice;
+    deferredInstall = null;
+    if (choice.outcome !== 'accepted') showInstallSteps();
+    return;
+  }
+  showInstallSteps();
+});
+
+function showInstallSteps() {
+  const ua = navigator.userAgent;
+  const isIOS = /iPhone|iPad|iPod/.test(ua) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isAndroid = /Android/.test(ua);
+  let intro, steps;
+  if (isIOS) {
+    intro = 'En iPhone se instala desde Safari, en tres toques:';
+    steps = [
+      'Abre esta página en <strong>Safari</strong> (si estás dentro de otra app, copia el enlace y pégalo en Safari).',
+      'Toca el botón <strong>Compartir</strong> (el cuadrado con la flecha hacia arriba).',
+      'Elige <strong>«Añadir a pantalla de inicio»</strong> y confirma con <strong>Añadir</strong>.'
+    ];
+  } else if (isAndroid) {
+    intro = 'En Android se instala desde el menú del navegador:';
+    steps = [
+      'Abre esta página en <strong>Chrome</strong> (si estás dentro de WhatsApp u otra app, toca los tres puntos y elige «Abrir en Chrome»).',
+      'Toca el menú <strong>⋮</strong> de arriba a la derecha.',
+      'Elige <strong>«Instalar app»</strong> o <strong>«Añadir a pantalla principal»</strong> y confirma.'
+    ];
+  } else {
+    intro = 'En el ordenador se instala desde el navegador:';
+    steps = [
+      'Busca el icono de <strong>instalar</strong> en la barra de direcciones, o abre el menú del navegador.',
+      'Elige <strong>«Instalar Reparto de tabaco»</strong> y confirma.'
+    ];
+  }
+  $('installIntro').textContent = intro;
+  $('installSteps').innerHTML = steps.map(s => `<li>${s}</li>`).join('');
+  $('installDialog').showModal();
+}
+$('installClose').addEventListener('click', () => $('installDialog').close());
+
+/* ===== Pie: copia de seguridad y reinicio manual ===== */
 
 $('exportBtn').addEventListener('click', () => {
   const blob = new Blob(
