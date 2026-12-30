@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tabaco">
+<title>Reparto de tabaco</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+  :root{
+    --ink:#0f172a; --ink-2:#334155; --muted:#64748b;
+    --bg:#eef1f5; --card:#ffffff; --line:#e2e8f0;
+    --amber:#f59e0b; --amber-soft:#fffbeb; --amber-ink:#92400e;
+    --green:#15803d; --green-soft:#dcfce7;
+    --red:#dc2626;
+    --radius:16px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    padding-bottom:env(safe-area-inset-bottom);
+  }
+  button{font:inherit; cursor:pointer}
+  button:focus-visible, input:focus-visible{outline:3px solid var(--amber); outline-offset:2px}
+  .wrap{max-width:600px; margin:0 auto; padding:14px}
+
+  /* ---------- Cabecera ---------- */
+  header{
+    position:sticky; top:0; z-index:10;
+    background:var(--ink); color:#fff;
+    padding:calc(10px + env(safe-area-inset-top)) 14px 12px;
+    box-shadow:0 2px 10px rgba(15,23,42,.25);
+  }
+  .header-inner{max-width:600px; margin:0 auto}
+  .title-row{display:flex; justify-content:space-between; align-items:flex-start; gap:12px}
+  h1{font-size:18px; margin:2px 0 0; letter-spacing:-.01em}
+  .clock-box{text-align:right; flex-shrink:0}
+  #clock{font-size:22px; font-weight:800; font-variant-numeric:tabular-nums; line-height:1}
+  #dateLine{font-size:12px; color:#94a3b8; text-transform:capitalize}
+  .slots{display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px; margin-top:10px}
+  .slot{
+    background:#1e293b; color:#94a3b8; border-radius:10px;
+    text-align:center; padding:6px 2px 5px;
+    font-size:13px; font-weight:700; font-variant-numeric:tabular-nums;
+  }
+  .slot small{display:block; font-size:9px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; min-height:11px}
+  .slot.past{background:#14532d; color:#86efac}
+  .slot.current{background:var(--amber); color:#111827}
+
+  /* ---------- Resumen ---------- */
+  .summary-row{
+    display:flex; justify-content:space-between; align-items:center; gap:10px;
+    margin:2px 0 12px; min-height:36px;
+  }
+  #summary{font-size:14px; font-weight:700; color:var(--ink-2)}
+  #summary:empty{display:none}
+  .ghost-btn{
+    background:none; border:1px solid var(--line); color:var(--ink-2);
+    border-radius:999px; padding:7px 14px; font-size:13px; font-weight:700; flex-shrink:0;
+  }
+  .ghost-btn[aria-pressed="true"]{background:var(--ink); color:#fff; border-color:var(--ink)}
+
+  /* ---------- Añadir ---------- */
+  .add-hero{
+    background:var(--card); border-radius:var(--radius); padding:16px;
+    box-shadow:0 1px 3px rgba(15,23,42,.08); margin-bottom:12px;
+  }
+  .add-hero h2{font-size:17px; margin:0 0 4px}
+  .add-hero p{font-size:13px; color:var(--muted); margin:0 0 12px; line-height:1.45}
+  .add-form{display:flex; gap:8px}
+  .add-form input{
+    flex:1; min-width:0; font-size:16px; padding:13px 14px;
+    border:1.5px solid var(--line); border-radius:12px; background:#fff; color:var(--ink);
+  }
+  .add-form input::placeholder{color:#94a3b8}
+  .btn-primary{
+    background:var(--amber); color:#111827; border:none; border-radius:12px;
+    padding:13px 18px; font-size:15px; font-weight:800; flex-shrink:0;
+  }
+  .btn-primary:active{transform:scale(.97)}
+  .add-open-btn{
+    width:100%; background:none; border:1.5px dashed #cbd5e1; color:var(--muted);
+    border-radius:var(--radius); padding:13px; font-size:14px; font-weight:700; margin-bottom:12px;
+  }
+  .add-close{
+    background:none; border:none; color:var(--muted); font-size:13px; font-weight:700;
+    padding:8px 2px 0; display:block; margin-left:auto;
+  }
+
+  /* ---------- Tarjetas ---------- */
+  .card{
+    display:flex; gap:12px; align-items:stretch;
+    background:var(--card); border-radius:var(--radius);
+    border-left:6px solid var(--line);
+    padding:14px; margin-bottom:10px;
+    box-shadow:0 1px 3px rgba(15,23,42,.08);
+  }
+  .card.available{border-left-color:var(--amber); background:var(--amber-soft)}
+  .card.done{border-left-color:var(--green); opacity:.68}
+  .card-info{flex:1; min-width:0}
+  .name{font-size:18px; font-weight:800; line-height:1.25; overflow-wrap:anywhere}
+  .name-input{
+    width:100%; font-size:17px; font-weight:700; padding:8px 10px;
+    border:1.5px solid var(--line); border-radius:10px; color:var(--ink);
+  }
+  .pips{display:flex; gap:4px; margin:9px 0 7px}
+  .pip{flex:1; height:8px; border-radius:99px; background:var(--line)}
+  .pip.delivered{background:var(--ink)}
+  .pip.available{background:var(--amber)}
+  .meta{display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:13px; color:var(--muted)}
+  .meta .times{font-variant-numeric:tabular-nums; overflow-wrap:anywhere}
+  .undo-btn{
+    background:none; border:none; color:var(--muted); font-size:13px; font-weight:700;
+    padding:6px 2px; flex-shrink:0; text-decoration:underline; text-underline-offset:3px;
+  }
+  .deliver-btn{
+    width:86px; flex-shrink:0; border:none; border-radius:14px;
+    background:var(--amber); color:#111827;
+    font-size:24px; font-weight:900; line-height:1.1;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+    padding:10px 4px; min-height:76px;
+  }
+  .deliver-btn small{font-size:11px; font-weight:800; letter-spacing:.02em}
+  .deliver-btn:active:not(:disabled){transform:scale(.96)}
+  .deliver-btn.waiting{background:var(--line); color:var(--muted); font-size:17px; cursor:default}
+  .deliver-btn.done{background:var(--green-soft); color:var(--green); cursor:default}
+  .delete-btn{
+    width:86px; flex-shrink:0; border:1.5px solid #fecaca; border-radius:14px;
+    background:#fef2f2; color:var(--red); font-size:14px; font-weight:800; min-height:76px;
+  }
+
+  .empty{
+    text-align:center; color:var(--muted); font-size:14px; line-height:1.55;
+    padding:22px 18px; background:var(--card); border-radius:var(--radius);
+    border:1.5px dashed #cbd5e1;
+  }
+  .empty strong{color:var(--ink-2)}
+  .legend{display:flex; justify-content:center; gap:14px; flex-wrap:wrap; margin-top:12px; font-size:12px}
+  .legend span{display:inline-flex; align-items:center; gap:5px}
+  .dot{width:16px; height:7px; border-radius:99px; display:inline-block}
+
+  /* ---------- Pie ---------- */
+  footer{margin-top:20px; text-align:center}
+  .footer-btns{display:flex; justify-content:center; flex-wrap:wrap; gap:6px}
+  .footer-btns button{
+    background:none; border:none; color:var(--muted);
+    font-size:13px; font-weight:700; padding:9px 10px; border-radius:10px;
+  }
+  .footer-note{font-size:12px; color:#94a3b8; margin:6px 0 0}
+
+  /* ---------- Toast y diálogo ---------- */
+  #toast{
+    position:fixed; left:50%; bottom:calc(18px + env(safe-area-inset-bottom)); z-index:30;
+    transform:translate(-50%, 90px); opacity:0; pointer-events:none;
+    transition:transform .25s ease, opacity .25s ease;
+    background:var(--ink); color:#fff; border-radius:999px;
+    padding:11px 18px; font-size:14px; font-weight:600;
+    display:flex; align-items:center; gap:14px;
+    max-width:calc(100vw - 28px); box-shadow:0 8px 24px rgba(15,23,42,.35);
+  }
+  #toast.show{transform:translate(-50%,0); opacity:1; pointer-events:auto}
+  #toast button{background:none; border:none; color:var(--amber); font-weight:800; font-size:14px; padding:2px}
+  dialog{
+    border:none; border-radius:18px; padding:22px; width:340px; max-width:calc(100vw - 32px);
+    color:var(--ink); box-shadow:0 18px 50px rgba(15,23,42,.35);
+  }
+  dialog::backdrop{background:rgba(15,23,42,.55)}
+  dialog h3{margin:0 0 8px; font-size:17px}
+  dialog p{margin:0 0 18px; font-size:14px; color:var(--muted); line-height:1.5}
+  .dialog-btns{display:flex; justify-content:flex-end; gap:8px}
+  .dialog-btns button{border:none; border-radius:12px; padding:11px 16px; font-size:14px; font-weight:800}
+  .btn-cancel{background:var(--line); color:var(--ink-2)}
+  .btn-danger{background:var(--red); color:#fff}
+
+  @media (prefers-reduced-motion: reduce){
+    *{transition:none !important; scroll-behavior:auto !important}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="title-row">
+      <h1>🚬 Reparto de tabaco</h1>
+      <div class="clock-box">
+        <div id="clock">--:--</div>
+        <div id="dateLine"></div>
+      </div>
+    </div>
+    <div class="slots" id="slots" aria-label="Tramos horarios"></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="summary-row">
+    <div id="summary" role="status"></div>
+    <button id="editToggle" class="ghost-btn" aria-pressed="false" hidden>Editar</button>
+  </div>
+
+  <div id="addArea"></div>
+  <section id="list" aria-label="Residentes"></section>
+
+  <footer>
+    <div class="footer-btns">
+      <button id="installBtn" hidden>📲 Instalar app</button>
+      <button id="exportBtn">Exportar copia</button>
+      <button id="importBtn">Importar copia</button>
+      <button id="resetBtn">Reiniciar día</button>
+    </div>
+    <p class="footer-note">Los datos se guardan solo en este dispositivo.</p>
+    <input type="file" id="importFile" accept="application/json,.json" hidden>
+  </footer>
+</main>
+
+<div id="toast" role="status"><span id="toastMsg"></span><button id="toastAction" hidden>Deshacer</button></div>
+
+<dialog id="confirmDialog">
+  <h3 id="confirmTitle"></h3>
+  <p id="confirmBody"></p>
+  <div class="dialog-btns">
+    <button class="btn-cancel" id="confirmCancel">Cancelar</button>
+    <button class="btn-danger" id="confirmOk">Confirmar</button>
+  </div>
+</dialog>
+
+<script>
+'use strict';
+
+/* ===== Configuración =====
+   Cupo diario y tramos: un cigarro por tramo, acumulable si no se recoge. */
+const MAX_DAILY = 5;
+const SLOTS = [
+  { label: '15:30', minutes: 15 * 60 + 30 },
+  { label: '16:30', minutes: 16 * 60 + 30 },
+  { label: '17:30', minutes: 17 * 60 + 30 },
+  { label: '18:30', minutes: 18 * 60 + 30 },
+  { label: '19:30', minutes: 19 * 60 + 30 }
+];
+const STORAGE_KEY = 'reparto-tabaco-v1';
+const OLD_STORAGE_KEY = 'cigarros_residents'; // versión anterior (Gemini)
+
+/* ===== Estado ===== */
+let state = loadState();
+let editMode = false;
+let addOpen = state.residents.length === 0;
+let lastUnlocked = -1;
+
+function todayKey(d = new Date()) {
+  return d.getFullYear() + '-' +
+    String(d.getMonth() + 1).padStart(2, '0') + '-' +
+    String(d.getDate()).padStart(2, '0');
+}
+
+function cleanResident(r) {
+  if (!r || typeof r.name !== 'string' || !r.name.trim()) return null;
+  const delivered = Math.min(MAX_DAILY, Math.max(0, parseInt(r.delivered, 10) || 0));
+  const history = Array.isArray(r.history)
+    ? r.history.filter(h => typeof h === 'string' && /^\d{2}:\d{2}$/.test(h)).slice(0, MAX_DAILY)
+    : [];
+  return {
+    id: (typeof r.id === 'number' && r.id > 0) ? r.id : Date.now() + Math.random(),
+    name: r.name.trim().replace(/\s+/g, ' ').slice(0, 60),
+    delivered,
+    history
+  };
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      const residents = (Array.isArray(parsed.residents) ? parsed.residents : [])
+        .map(cleanResident).filter(Boolean);
+      return { date: typeof parsed.date === 'string' ? parsed.date : todayKey(), residents };
+    }
+  } catch (e) { /* datos corruptos: se empieza de cero */ }
+
+  /* Migración desde la versión de Gemini: se conservan los residentes reales,
+     se descartan los de ejemplo y los contadores (no se sabe de qué día eran). */
+  try {
+    const old = JSON.parse(localStorage.getItem(OLD_STORAGE_KEY) || 'null');
+    if (Array.isArray(old)) {
+      const examples = new Set(['Carlos M.', 'Antonio G.', 'Manuel R.', 'Javier S.']);
+      const residents = old
+        .filter(r => r && !examples.has(r.name))
+        .map(r => cleanResident({ id: r.id, name: r.name, delivered: 0, history: [] }))
+        .filter(Boolean);
+      const migrated = { date: todayKey(), residents };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
+      return migrated;
+    }
+  } catch (e) { /* sin migración */ }
+
+  return { date: todayKey(), residents: [] };
+}
+
+function save() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { /* almacenamiento lleno o bloqueado */ }
+}
+
+/* Reinicio automático al cambiar el día, también con la app abierta. */
+function checkDay() {
+  const today = todayKey();
+  if (state.date === today) return false;
+  const hadDeliveries = state.residents.some(r => r.delivered > 0);
+  state.residents.forEach(r => { r.delivered = 0; r.history = []; });
+  state.date = today;
+  save();
+  if (hadDeliveries) showToast('Nuevo día: contadores a cero');
+  return true;
+}
+
+/* ===== Tiempo y cupos ===== */
+function nowMinutes() {
+  const n = new Date();
+  return n.getHours() * 60 + n.getMinutes();
+}
+function unlockedCount(mins) {
+  return SLOTS.filter(s => mins >= s.minutes).length;
+}
+function nextSlot(mins) {
+  return SLOTS.find(s => s.minutes > mins) || null;
+}
+function formatWait(mins) {
+  if (mins < 60) return mins + ' min';
+  const h = Math.floor(mins / 60), m = mins % 60;
+  return m ? h + ' h ' + m + ' min' : h + ' h';
+}
+function esc(s) {
+  return s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+/* ===== Render ===== */
+const $ = id => document.getElementById(id);
+
+function render() {
+  checkDay();
+  const now = new Date();
+  const mins = nowMinutes();
+  const unlocked = unlockedCount(mins);
+  lastUnlocked = unlocked;
+
+  $('clock').textContent =
+    String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+  $('dateLine').textContent = now.toLocaleDateString('es-ES',
+    { weekday: 'short', day: 'numeric', month: 'short' });
+
+  $('slots').innerHTML = SLOTS.map((slot, i) => {
+    const isCurrent = mins >= slot.minutes && (i === SLOTS.length - 1 || mins < SLOTS[i + 1].minutes);
+    const isPast = mins >= slot.minutes && !isCurrent;
+    const cls = isCurrent ? 'current' : isPast ? 'past' : '';
+    const tag = isCurrent ? 'ahora' : isPast ? '✓' : '&nbsp;';
+    return `<div class="slot ${cls}">${slot.label}<small>${tag}</small></div>`;
+  }).join('');
+
+  renderSummary(mins, unlocked);
+  renderAddArea();
+  renderList(unlocked);
+
+  const toggle = $('editToggle');
+  toggle.hidden = state.residents.length === 0;
+  toggle.textContent = editMode ? 'Listo' : 'Editar';
+  toggle.setAttribute('aria-pressed', String(editMode));
+}
+
+function renderSummary(mins, unlocked) {
+  const el = $('summary');
+  if (state.residents.length === 0) { el.textContent = ''; return; }
+  let pendingPeople = 0, pendingTotal = 0, allDone = true;
+  for (const r of state.residents) {
+    const available = Math.max(0, unlocked - r.delivered);
+    if (available > 0) { pendingPeople++; pendingTotal += available; }
+    if (r.delivered < MAX_DAILY) allDone = false;
+  }
+  if (pendingPeople > 0) {
+    el.textContent = `Por entregar: ${pendingPeople} ${pendingPeople === 1 ? 'residente' : 'residentes'} · ${pendingTotal} ${pendingTotal === 1 ? 'cigarro' : 'cigarros'}`;
+  } else if (allDone) {
+    el.textContent = 'Cupo de hoy completado ✓';
+  } else {
+    const next = nextSlot(mins);
+    el.textContent = next
+      ? `Nadie esperando · siguiente tramo ${next.label} (en ${formatWait(next.minutes - mins)})`
+      : 'Nadie esperando';
+  }
+}
+
+function renderAddArea() {
+  const area = $('addArea');
+  if (!addOpen) {
+    area.innerHTML = '<button class="add-open-btn" id="addOpenBtn">+ Añadir residente</button>';
+    $('addOpenBtn').addEventListener('click', () => {
+      addOpen = true;
+      renderAddArea();
+      const input = $('newName');
+      if (input) input.focus();
+    });
+    return;
+  }
+  const firstRun = state.residents.length === 0;
+  area.innerHTML = `
+    <div class="${firstRun ? 'add-hero' : ''}">
+      ${firstRun ? `<h2>Añade a los residentes</h2>
+        <p>Sin gente de ejemplo: escribe un nombre, pulsa Añadir y sigue con el siguiente.
+        La lista se guarda en este dispositivo y el contador se reinicia solo cada día.</p>` : ''}
+      <form class="add-form" id="addForm">
+        <input id="newName" type="text" placeholder="Nombre del residente" maxlength="60"
+               autocomplete="off" autocapitalize="words" enterkeyhint="done" required>
+        <button class="btn-primary" type="submit">Añadir</button>
+      </form>
+      ${firstRun ? '' : '<button class="add-close" id="addCloseBtn">Cerrar</button>'}
+    </div>`;
+  $('addForm').addEventListener('submit', addResident);
+  const closeBtn = $('addCloseBtn');
+  if (closeBtn) closeBtn.addEventListener('click', () => { addOpen = false; renderAddArea(); });
+}
+
+function renderList(unlocked) {
+  const list = $('list');
+  if (state.residents.length === 0) {
+    list.innerHTML = `
+      <div class="empty">
+        <strong>Cupo: ${MAX_DAILY} al día</strong>, uno por tramo desde las ${SLOTS[0].label}.<br>
+        Si alguien no viene a su tramo, se le acumula para el siguiente.
+        <div class="legend">
+          <span><i class="dot" style="background:var(--ink)"></i> Entregado</span>
+          <span><i class="dot" style="background:var(--amber)"></i> Disponible ahora</span>
+          <span><i class="dot" style="background:var(--line)"></i> Aún no toca</span>
+        </div>
+      </div>`;
+    return;
+  }
+
+  /* De un vistazo: primero quien tiene algo por recoger (más acumulado antes),
+     después quien está al día y al final quien completó el cupo.
+     En modo edición se respeta el orden de la lista para que nada salte. */
+  const ordered = state.residents.map((r, i) => ({ r, i }));
+  if (!editMode) {
+    const rank = r => {
+      const available = unlocked - r.delivered;
+      if (r.delivered >= MAX_DAILY) return 2;
+      return available > 0 ? 0 : 1;
+    };
+    ordered.sort((a, b) =>
+      rank(a.r) - rank(b.r) ||
+      (unlocked - b.r.delivered) - (unlocked - a.r.delivered) ||
+      a.i - b.i);
+  }
+
+  const mins = nowMinutes();
+  const next = nextSlot(mins);
+
+  list.innerHTML = ordered.map(({ r }) => {
+    const available = Math.max(0, unlocked - r.delivered);
+    const done = r.delivered >= MAX_DAILY;
+    const cardCls = done ? 'done' : available > 0 ? 'available' : '';
+
+    let pips = '';
+    for (let i = 1; i <= MAX_DAILY; i++) {
+      const cls = i <= r.delivered ? 'delivered' : i <= unlocked ? 'available' : '';
+      pips += `<span class="pip ${cls}"></span>`;
+    }
+
+    const meta = done
+      ? `Cupo completo · ${r.history.join(' · ')}`
+      : r.history.length
+        ? `${r.delivered}/${MAX_DAILY} · ${r.history.join(' · ')}`
+        : `Sin entregas hoy · 0/${MAX_DAILY}`;
+
+    let action;
+    if (editMode) {
+      action = `<button class="delete-btn" data-delete="${r.id}">Eliminar</button>`;
+    } else if (done) {
+      action = `<button class="deliver-btn done" disabled>✓<small>${MAX_DAILY}/${MAX_DAILY}</small></button>`;
+    } else if (available > 0) {
+      action = `<button class="deliver-btn" data-deliver="${r.id}" aria-label="Entregar un cigarro a ${esc(r.name)}">+1${available > 1 ? `<small>${available} ahora</small>` : '<small>ahora</small>'}</button>`;
+    } else {
+      action = `<button class="deliver-btn waiting" disabled>${next ? next.label : '—'}<small>siguiente</small></button>`;
+    }
+
+    const nameHtml = editMode
+      ? `<input class="name-input" data-rename="${r.id}" value="${esc(r.name)}" maxlength="60" aria-label="Nombre del residente">`
+      : `<div class="name">${esc(r.name)}</div>`;
+
+    return `
+      <article class="card ${cardCls}">
+        <div class="card-info">
+          ${nameHtml}
+          <div class="pips" aria-hidden="true">${pips}</div>
+          <div class="meta">
+            <span class="times">${esc(meta)}</span>
+            ${!editMode && r.delivered > 0
+              ? `<button class="undo-btn" data-undo="${r.id}">↩ Deshacer</button>` : ''}
+          </div>
+        </div>
+        ${action}
+      </article>`;
+  }).join('');
+
+  list.querySelectorAll('[data-deliver]').forEach(btn =>
+    btn.addEventListener('click', () => deliver(Number(btn.dataset.deliver))));
+  list.querySelectorAll('[data-undo]').forEach(btn =>
+    btn.addEventListener('click', () => undo(Number(btn.dataset.undo))));
+  list.querySelectorAll('[data-delete]').forEach(btn =>
+    btn.addEventListener('click', () => removeResident(Number(btn.dataset.delete))));
+  list.querySelectorAll('[data-rename]').forEach(input =>
+    input.addEventListener('change', () => renameResident(Number(input.dataset.rename), input.value)));
+}
+
+/* ===== Acciones ===== */
+function findResident(id) { return state.residents.find(r => r.id === id); }
+
+function deliver(id) {
+  checkDay();
+  const r = findResident(id);
+  if (!r) return;
+  const unlocked = unlockedCount(nowMinutes());
+  if (r.delivered >= MAX_DAILY || unlocked - r.delivered <= 0) { render(); return; }
+  const now = new Date();
+  r.delivered++;
+  r.history.push(String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0'));
+  save();
+  if (navigator.vibrate) navigator.vibrate(15);
+  showToast(`Entregado a ${r.name} (${r.delivered}/${MAX_DAILY})`, () => undo(id));
+  render();
+}
+
+function undo(id) {
+  const r = findResident(id);
+  if (!r || r.delivered <= 0) return;
+  r.delivered--;
+  r.history.pop();
+  save();
+  showToast(`Deshecha 1 entrega de ${r.name}`);
+  render();
+}
+
+function addResident(e) {
+  e.preventDefault();
+  const input = $('newName');
+  const name = input.value.trim().replace(/\s+/g, ' ');
+  if (!name) return;
+  if (state.residents.some(r => r.name.toLowerCase() === name.toLowerCase())) {
+    showToast(`«${name}» ya está en la lista`);
+    input.select();
+    return;
+  }
+  state.residents.push({ id: Date.now() + Math.random(), name, delivered: 0, history: [] });
+  save();
+  showToast(`${name} añadido`);
+  render();
+  /* El formulario sigue abierto para añadir a toda la lista de una sentada. */
+  const next = $('newName');
+  if (next) next.focus();
+}
+
+function renameResident(id, value) {
+  const r = findResident(id);
+  if (!r) return;
+  const name = value.trim().replace(/\s+/g, ' ');
+  if (!name) { render(); return; }
+  if (state.residents.some(o => o.id !== id && o.name.toLowerCase() === name.toLowerCase())) {
+    showToast(`«${name}» ya está en la lista`);
+    render();
+    return;
+  }
+  r.name = name;
+  save();
+  render();
+}
+
+async function removeResident(id) {
+  const r = findResident(id);
+  if (!r) return;
+  const ok = await confirmDialog(
+    `¿Eliminar a ${r.name}?`,
+    'Saldrá de la lista y se perderá su contador de hoy.',
+    'Eliminar');
+  if (!ok) return;
+  state.residents = state.residents.filter(o => o.id !== id);
+  if (state.residents.length === 0) { editMode = false; addOpen = true; }
+  save();
+  showToast(`${r.name} eliminado`);
+  render();
+}
+
+/* ===== Toast y confirmación ===== */
+let toastTimer = null;
+function showToast(msg, action) {
+  const toast = $('toast');
+  $('toastMsg').textContent = msg;
+  const btn = $('toastAction');
+  if (action) {
+    btn.hidden = false;
+    btn.onclick = () => { hideToast(); action(); };
+  } else {
+    btn.hidden = true;
+    btn.onclick = null;
+  }
+  toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(hideToast, action ? 5000 : 3000);
+}
+function hideToast() { $('toast').classList.remove('show'); }
+
+function confirmDialog(title, body, okLabel) {
+  return new Promise(resolve => {
+    const dlg = $('confirmDialog');
+    $('confirmTitle').textContent = title;
+    $('confirmBody').textContent = body;
+    $('confirmOk').textContent = okLabel;
+    const done = result => { dlg.close(); resolve(result); };
+    $('confirmOk').onclick = () => done(true);
+    $('confirmCancel').onclick = () => done(false);
+    dlg.oncancel = () => resolve(false);
+    dlg.showModal();
+  });
+}
+
+/* ===== Pie: instalar, copia de seguridad, reinicio manual ===== */
+let deferredInstall = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredInstall = e;
+  $('installBtn').hidden = false;
+});
+$('installBtn').addEventListener('click', async () => {
+  if (!deferredInstall) return;
+  deferredInstall.prompt();
+  await deferredInstall.userChoice;
+  deferredInstall = null;
+  $('installBtn').hidden = true;
+});
+
+$('exportBtn').addEventListener('click', () => {
+  const blob = new Blob(
+    [JSON.stringify({ app: 'reparto-tabaco', version: 1, date: state.date, residents: state.residents }, null, 2)],
+    { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `reparto-tabaco-${todayKey()}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  showToast('Copia exportada');
+});
+
+$('importBtn').addEventListener('click', () => $('importFile').click());
+$('importFile').addEventListener('change', async e => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  let parsed;
+  try { parsed = JSON.parse(await file.text()); }
+  catch (err) { showToast('Ese archivo no es una copia válida'); return; }
+  const incoming = (Array.isArray(parsed) ? parsed : parsed.residents || [])
+    .map(cleanResident).filter(Boolean);
+  if (!incoming.length) { showToast('La copia no contiene residentes'); return; }
+  const sameDay = parsed.date === todayKey();
+  const ok = await confirmDialog(
+    '¿Importar la copia?',
+    `Sustituirá la lista actual por ${incoming.length} ${incoming.length === 1 ? 'residente' : 'residentes'}.` +
+    (sameDay ? '' : ' Como la copia es de otro día, los contadores empezarán a cero.'),
+    'Importar');
+  if (!ok) return;
+  if (!sameDay) incoming.forEach(r => { r.delivered = 0; r.history = []; });
+  state = { date: todayKey(), residents: incoming };
+  editMode = false;
+  addOpen = false;
+  save();
+  showToast('Copia importada');
+  render();
+});
+
+$('resetBtn').addEventListener('click', async () => {
+  if (!state.residents.some(r => r.delivered > 0)) {
+    showToast('Los contadores ya están a cero');
+    return;
+  }
+  const ok = await confirmDialog(
+    '¿Reiniciar el día?',
+    'Todos los residentes volverán a 0 y se borrarán las horas de hoy. La lista de residentes se conserva.',
+    'Reiniciar');
+  if (!ok) return;
+  state.residents.forEach(r => { r.delivered = 0; r.history = []; });
+  state.date = todayKey();
+  save();
+  showToast('Contadores reiniciados');
+  render();
+});
+
+$('editToggle').addEventListener('click', () => {
+  editMode = !editMode;
+  render();
+});
+
+/* ===== Reloj: actualiza sin pisar lo que se esté escribiendo ===== */
+function tick() {
+  const dayChanged = checkDay();
+  const unlocked = unlockedCount(nowMinutes());
+  const typing = document.activeElement && document.activeElement.tagName === 'INPUT';
+  if (dayChanged || unlocked !== lastUnlocked) {
+    if (!typing) { render(); return; }
+  }
+  const now = new Date();
+  $('clock').textContent =
+    String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+  if (!typing) renderSummary(nowMinutes(), unlocked);
+}
+setInterval(tick, 15000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
+window.addEventListener('focus', tick);
+
+/* ===== Arranque ===== */
+render();
+if (state.residents.length === 0) {
+  const input = $('newName');
+  if (input) input.focus();
+}
+
+/* PWA: solo cuando se sirve por HTTPS o localhost (p. ej. GitHub Pages).
+   Como archivo suelto la app funciona igual, sin instalación ni offline. */
+if ('serviceWorker' in navigator &&
+    (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  navigator.serviceWorker.register('sw.js').catch(() => { /* sin offline, la app sigue */ });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+{"background_color":"#0f172a","description":"Control de entrega de cigarros a residentes por tramos horarios. Datos solo en el dispositivo.","display":"standalone","icons":[{"purpose":"any","sizes":"any","src":"icon.svg","type":"image/svg+xml"}],"lang":"es","name":"Reparto de tabaco","scope":".","short_name":"Tabaco","start_url":".","theme_color":"#0f172a"}
