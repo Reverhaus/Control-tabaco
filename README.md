@@ -31,7 +31,7 @@ solo en el dispositivo (`localStorage`).
 ## Uso
 
 - **GitHub Pages:** Settings → Pages → Deploy from a branch → `main` / `(root)`.
-  La app quedará en `https://<usuario>.github.io/Control-tabaco/` y se podrá
+  La app está en https://reverhaus.github.io/Control-tabaco/ y se puede
   instalar desde el navegador del móvil.
 - **Archivo suelto:** `index.html` funciona por sí solo; sin HTTPS no hay
   instalación ni modo offline, pero todo lo demás sí.
@@ -39,3 +39,4 @@ solo en el dispositivo (`localStorage`).
 ## Cambiar cupo u horarios
 
 Al principio del `<script>` de `index.html` están `MAX_DAILY` y `SLOTS`.
+
